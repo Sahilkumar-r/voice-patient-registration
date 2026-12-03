@@ -6,9 +6,9 @@ Call a real U.S. phone number and talk to **Riley**, an AI intake coordinator. R
 
 | | |
 |---|---|
-| **Phone number** | `+1 (XXX) XXX-XXXX` <!-- fill after setup:vapi --> |
-| **API base URL** | `https://<app>.up.railway.app` |
-| **Dashboard** | `https://<app>.up.railway.app/` (auto-refreshes every 10 s; open it while you call) |
+| **Phone number** | **+1 (346) 301-9226** |
+| **API base URL** | https://voice-patient-registration-production-86c22635.up.railway.app |
+| **Dashboard** | https://voice-patient-registration-production-86c22635.up.railway.app/ (auto-refreshes every 10 s; open it while you call) |
 | **Credentials** | None. The API is open for review. All data is fictional. |
 | **Seed data** | Jane Doe `(212) 555-0147` and John O'Neil `(312) 555-0199`. Call and give one of these numbers to try the returning-caller flow (DOB: 04/12/1985 and 11/30/1972). |
 
@@ -82,7 +82,7 @@ Every response uses the envelope `{ "data": ..., "error": null }`. Errors look l
 Status codes: 200, 201, 400 (malformed JSON or bad UUID), 404, 422 (validation), 500 (logged, never leaked).
 
 ```bash
-BASE=https://<app>.up.railway.app
+BASE=https://voice-patient-registration-production-86c22635.up.railway.app
 curl "$BASE/patients?last_name=doe"
 curl -X POST $BASE/patients -H 'Content-Type: application/json' -d '{
   "first_name":"Maria","last_name":"Garcia","date_of_birth":"07/04/1990","sex":"Female",
@@ -139,7 +139,7 @@ To call it locally, expose the port (`ngrok http 3000`) and run setup with `PUBL
 1. **Railway:** create a new project from this GitHub repo. Add a **Volume** mounted at `/data`, set `DB_PATH=/data/patients.db` and `VAPI_SECRET=<random string>`, then generate a public domain.
 2. **Vapi:** create an account (free credit covers testing) and copy the private API key. Then run:
    ```bash
-   VAPI_API_KEY=... PUBLIC_URL=https://<app>.up.railway.app VAPI_SECRET=<same string> npm run setup:vapi
+   VAPI_API_KEY=... PUBLIC_URL=https://voice-patient-registration-production-86c22635.up.railway.app VAPI_SECRET=<same string> npm run setup:vapi
    ```
    This creates or updates the assistant (prompt, tools, voice) and a free U.S. number, and prints the number. It is safe to re-run after editing the prompt.
 
