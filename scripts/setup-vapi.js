@@ -3,8 +3,8 @@
 // Re-runnable: updates the assistant named below if it exists, reuses an existing number.
 import { readFileSync } from 'node:fs';
 
-const { VAPI_API_KEY, PUBLIC_URL, VAPI_SECRET, AREA_CODE = '415', ASSISTANT_NAME = 'Riley - Patient Intake' } = process.env;
-if (!VAPI_API_KEY || !PUBLIC_URL) throw new Error('Set VAPI_API_KEY and PUBLIC_URL');
+const { VAPI_API_KEY = process.env.VAPI_PRIVATE_API_KEY, PUBLIC_URL, VAPI_SECRET, AREA_CODE = '415', ASSISTANT_NAME = 'Riley - Patient Intake' } = process.env;
+if (!VAPI_API_KEY || !PUBLIC_URL) throw new Error('Set VAPI_API_KEY (or VAPI_PRIVATE_API_KEY) and PUBLIC_URL');
 
 const api = async (method, path, body) => {
   const res = await fetch(`https://api.vapi.ai${path}`, {

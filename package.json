@@ -6,9 +6,9 @@
     "test": "test"
   },
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
     "test": "node --test",
-    "setup:vapi": "node scripts/setup-vapi.js"
+    "setup:vapi": "node --env-file-if-exists=.env scripts/setup-vapi.js"
   },
   "keywords": [],
   "author": "",
