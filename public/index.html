@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patient Registrations</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --muted:#667085; --line:#e4e7ec; --accent:#2563eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:20px 28px; background:var(--card); border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0 auto 0 0; }
+  .count { color:var(--muted); }
+  input { padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  main { padding:24px 28px; display:grid; grid-template-columns: 1fr; gap:20px; }
+  @media (min-width: 1100px) { main { grid-template-columns: 1.6fr 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); background:#fafbfc; }
+  tbody tr { cursor:pointer; }
+  tbody tr:hover, tbody tr.sel { background:#eef4ff; }
+  #detail { padding:18px 20px; }
+  #detail h2 { margin:0 0 12px; font-size:16px; }
+  dl { display:grid; grid-template-columns: 170px 1fr; gap:6px 12px; margin:0; }
+  dt { color:var(--muted); } dd { margin:0; word-break:break-word; }
+  pre { white-space:pre-wrap; background:#fafbfc; border:1px solid var(--line); border-radius:8px; padding:10px; max-height:320px; overflow:auto; font-size:12px; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Patient Registrations <span class="count" id="count"></span></h1>
+  <label>Last name <input id="f-last" placeholder="Doe"></label>
+  <label>Phone <input id="f-phone" placeholder="2125550147"></label>
+</header>
+<main>
+  <section class="card">
+    <table>
+      <thead><tr><th>Name</th><th>DOB</th><th>Sex</th><th>Phone</th><th>City / State</th><th>Registered (UTC)</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+  <section class="card" id="detail"><p class="muted">Select a patient to see the full record and call transcripts.</p></section>
+</main>
+<script>
+// Auto-refreshes so a reviewer can watch a registration land while on the phone.
+// All values are rendered via textContent: names/addresses come from callers and are untrusted.
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, attrs = {}) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, attrs);
+const fmtPhone = (p) => p ? `(${p.slice(0,3)}) ${p.slice(3,6)}-${p.slice(6)}` : '';
+let selected = null;
+
+async function load() {
+  const q = new URLSearchParams();
+  if ($('f-last').value.trim()) q.set('last_name', $('f-last').value.trim());
+  if ($('f-phone').value.trim()) q.set('phone_number', $('f-phone').value.trim());
+  const res = await fetch('/patients?' + q).then((r) => r.json()).catch(() => ({ data: [] }));
+  const rows = res.data || [];
+  $('count').textContent = `(${rows.length})`;
+  $('rows').replaceChildren(...rows.map((p) => {
+    const tr = el('tr', '', { className: p.patient_id === selected ? 'sel' : '' });
+    [`${p.first_name} ${p.last_name}`, p.date_of_birth, p.sex, fmtPhone(p.phone_number), `${p.city}, ${p.state}`, p.created_at.replace('T', ' ').slice(0, 16)]
+      .forEach((v) => tr.append(el('td', v)));
+    tr.onclick = () => { selected = p.patient_id; show(p.patient_id); load(); };
+    return tr;
+  }));
+}
+
+async function show(id) {
+  const [p, calls] = await Promise.all([
+    fetch('/patients/' + id).then((r) => r.json()),
+    fetch(`/patients/${id}/calls`).then((r) => r.json()),
+  ]);
+  const d = $('detail');
+  if (!p.data) return d.replaceChildren(el('p', 'Patient not found.', { className: 'muted' }));
+  const dl = el('dl');
+  for (const [k, v] of Object.entries(p.data)) dl.append(el('dt', k.replaceAll('_', ' ')), el('dd', v ?? '—'));
+  const parts = [el('h2', `${p.data.first_name} ${p.data.last_name}`), dl, el('h2', 'Calls', { style: 'margin-top:20px' })];
+  const list = calls.data || [];
+  if (!list.length) parts.push(el('p', 'No calls linked (API-created or seed record).', { className: 'muted' }));
+  for (const c of list) {
+    parts.push(el('p', `${c.created_at.replace('T', ' ').slice(0, 16)} UTC · ${c.ended_reason ?? 'in progress'}`, { className: 'muted' }));
+    if (c.summary) parts.push(el('p', c.summary));
+    if (c.transcript) parts.push(el('pre', c.transcript));
+  }
+  d.replaceChildren(...parts);
+}
+
+$('f-last').oninput = $('f-phone').oninput = load;
+load();
+setInterval(() => { load(); if (selected) show(selected); }, 10000);
+</script>
+</body>
+</html>
